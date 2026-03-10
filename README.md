@@ -1,36 +1,135 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Supabase YouTube Projesi
 
-## Getting Started
+Bu repo, YouTube videosunda anlattığım Supabase örneğinin kaynak kodlarını içerir. Projede `Next.js`, `React` ve `Supabase` kullanılarak basit bir görev uygulaması geliştirildi.
 
-First, run the development server:
+Uygulama içinde şu akışlar yer alır:
+
+- E-posta ve şifre ile kayıt olma
+- E-posta ve şifre ile giriş yapma
+- Oturum kontrolü
+- Supabase Database içine görev ekleme
+- Supabase Storage içine görsel yükleme
+- Eklenen görevleri listeleme
+- Çıkış yapma
+
+## Kullanılan Teknolojiler
+
+- Next.js 16
+- React 19
+- TypeScript
+- Tailwind CSS 4
+- Supabase
+
+## Sayfalar
+
+- `/register`: Yeni kullanıcı kaydı
+- `/login`: Kullanıcı girişi
+- `/dashboard`: Görev ekleme ve görevleri listeleme
+
+## Kurulum
+
+Projeyi yerel ortamda çalıştırmak için:
+
+```bash
+npm install
+npm run dev
+```
+
+Ardından tarayıcıdan şu adresi açabilirsiniz:
+
+```bash
+http://localhost:3000
+```
+
+## Ortam Değişkenleri
+
+Proje kök dizininde `.env.local` dosyası oluşturup şu değişkenleri ekleyin:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
+NEXT_PUBLIC_ANON_KEY=your_supabase_anon_key
+```
+
+Bu bilgileri Supabase panelinde `Project Settings > API` bölümünden alabilirsiniz.
+
+## Supabase Kurulumu
+
+Bu projeyi sorunsuz çalıştırmak için Supabase tarafında `todos` tablosunu ve `todo-images` storage bucket'ını oluşturmanız gerekir.
+
+### 1. `todos` tablosu
+
+Supabase SQL Editor içinde şu sorguyu çalıştırabilirsiniz:
+
+```sql
+create table if not exists public.todos (
+  id bigint generated always as identity primary key,
+  task text not null,
+  image_url text default '',
+  user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+alter table public.todos enable row level security;
+
+create policy "Users can read own todos"
+on public.todos
+for select
+to authenticated
+using (auth.uid() = user_id);
+
+create policy "Users can insert own todos"
+on public.todos
+for insert
+to authenticated
+with check (auth.uid() = user_id);
+```
+
+### 2. `todo-images` storage bucket
+
+Storage bölümünde `todo-images` adında public bir bucket oluşturun.
+
+İsterseniz bunu SQL ile de oluşturabilirsiniz:
+
+```sql
+insert into storage.buckets (id, name, public)
+values ('todo-images', 'todo-images', true)
+on conflict (id) do nothing;
+```
+
+Dosya yükleme ve görüntüleme için şu policy örnekleri kullanılabilir:
+
+```sql
+create policy "Public can view todo images"
+on storage.objects
+for select
+to public
+using (bucket_id = 'todo-images');
+
+create policy "Authenticated users can upload todo images"
+on storage.objects
+for insert
+to authenticated
+with check (
+  bucket_id = 'todo-images'
+  and auth.uid()::text = (storage.foldername(name))[1]
+);
+```
+
+## Proje Mantığı
+
+Bu örnekte kullanıcı giriş yaptıktan sonra `/dashboard` sayfasına yönlendirilir. Dashboard üzerinde yeni bir görev eklenebilir, isteğe bağlı olarak görev için bir görsel yüklenebilir ve kayıtlar Supabase üzerinden listelenir.
+
+Görev kayıtları `todos` tablosuna yazılır. Yüklenen görseller ise `todo-images` bucket'ında tutulur. Görsel yolu alındıktan sonra ilgili kayıtla birlikte veritabanına eklenir.
+
+## Geliştirme Komutları
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run build
+npm run start
+npm run lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Not
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Bu repo eğitim amaçlı hazırlanmıştır. YouTube videosundaki anlatımı takip ederek projeyi kendi Supabase hesabınızla birkaç dakika içinde ayağa kaldırabilirsiniz.
