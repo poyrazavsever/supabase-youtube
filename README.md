@@ -1,5 +1,7 @@
 # Supabase YouTube Projesi
 
+> 🎥 **Video:** [Backend Yazmadan Full-Stack Uygulama Nasıl Yapılır? (Supabase)](https://youtu.be/6H2-TRgBuKo)
+
 Bu repo, YouTube videosunda anlattığım Supabase örneğinin kaynak kodlarını içerir. Projede `Next.js`, `React` ve `Supabase` kullanılarak basit bir görev uygulaması geliştirildi.
 
 Uygulama içinde şu akışlar yer alır:
